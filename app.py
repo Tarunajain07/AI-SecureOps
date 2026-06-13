@@ -17,6 +17,7 @@ from utils.threat_intel import (
 import os
 import json
 from ai.garak_scanner import scan_prompt as scan_garak
+from threat_intel.feed_aggregator import enrich_dataframe
 # Set page configuration with a modern, high-end theme
 st.set_page_config(
     page_title="AI SecureOps - Security Suite",
@@ -163,6 +164,8 @@ if "packet_data" in st.session_state:
     df = PacketFeatureExtractor.to_dataframe(
         st.session_state["packet_data"]
     )
+    df = enrich_dataframe(df)
+   
 
     if not df.empty:
         df["ip_reputation"] = df["source_ip"].apply(
@@ -234,11 +237,14 @@ if not df.empty:
                 display_df["confidence"] = display_df["confidence"].apply(lambda x: f"{x * 100:.1f}%")
                 
                 display_df.columns = ["Timestamp", "Source IP", "Destination IP", "Protocol", "Src Port", "Dst Port", "Length (Bytes)", "AI Status", "Confidence", "Summary"]
-                st.dataframe(display_df, use_container_width=True, height=350)
+            display_df["Src Port"] = display_df["Src Port"].astype(str) 
+            display_df["Dst Port"] = display_df["Dst Port"].astype(str)
+            st.dataframe(display_df, use_container_width=True, height=350)
+
                 
                 # CSV Export button
-                csv_bytes = df.to_csv(index=False).encode("utf-8")
-                st.download_button(
+            csv_bytes = df.to_csv(index=False).encode("utf-8")
+            st.download_button(
                     label="📥 Export Captured Packets to CSV",
                     data=csv_bytes,
                     file_name="captured_packets.csv",
